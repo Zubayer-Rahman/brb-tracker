@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>BRB Tracker</title>
+    <meta
+      name="claude:search"
+      content="A team break tracker in green, navy and white. People create an account, press BRB to start a break and Back to end it, and watch everyone’s break time against a one-hour allowance."
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./brb.css" />
+  </head>
+  <body>
+    <header>
+      <h1>BRB Tracker</h1>
+      <div><span id="who"></span> <button id="out" hidden>Log out</button></div>
+    </header>
+    <main>
+      <p id="msg" role="status">Connecting…</p>
+      <section id="auth" hidden>
+        <h2 id="authTitle">Log in</h2>
+        <div class="grid">
+          <input
+            id="name"
+            placeholder="Virtual name"
+            maxlength="40"
+            autocomplete="username"
+          />
+          <input
+            id="pass"
+            type="password"
+            placeholder="Password (not one you use elsewhere)"
+          />
+        </div>
+        <div id="extra" class="grid" style="margin-top: 10px" hidden>
+          <input id="team" placeholder="Team" maxlength="40" />
+          <input id="company" placeholder="Company / LLC" maxlength="60" />
+          <input id="reports" placeholder="Reporting under" maxlength="40" />
+          <input id="manager" placeholder="Line manager" maxlength="40" />
+          <label class="mut"
+            >Shift starts at <input id="shift" type="time" value="09:00"
+          /></label>
+        </div>
+        <div class="row">
+          <button class="go" id="submit">Log in</button
+          ><button id="swap">Create an account</button>
+        </div>
+      </section>
+      <div id="app" hidden class="app">
+        <section>
+          <h2 id="state"></h2>
+          <div class="row">
+            <button class="go big" id="brb">BRB</button
+            ><button class="big" id="back">Back</button>
+          </div>
+          <progress
+            id="bar"
+            max="60"
+            value="0"
+            aria-label="Break allowance used"
+          ></progress>
+          <div class="grid" id="mine"></div>
+          <div class="wrap" id="log"></div>
+        </section>
+        <section>
+          <h2>Team board</h2>
+          <div class="grid" id="totals"></div>
+          <div class="row">
+            <input id="q" placeholder="Search name or manager" /><select
+              id="ft"
+            ></select>
+            <select id="fs">
+              <option value="">All statuses</option>
+              <option value="out">On break</option>
+              <option value="over">Over limit</option>
+            </select>
+            <button id="csv" hidden>Download CSV</button>
+          </div>
+          <div class="wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Status</th>
+                  <th>Current</th>
+                  <th>Today</th>
+                  <th>Left</th>
+                  <th>Over</th>
+                  <th>Breaks</th>
+                  <th>Longest</th>
+                  <th>Average</th>
+                  <th>Last 7 days</th>
+                  <th>Team</th>
+                  <th>Company / LLC</th>
+                  <th>Reporting under</th>
+                  <th>Line manager</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script src="./brb.js"></script>
+  </body>
+</html>
