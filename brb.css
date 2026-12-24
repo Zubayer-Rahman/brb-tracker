@@ -79,6 +79,19 @@ section {
   padding: 16px;
   margin-bottom: 14px;
 }
+.auth {
+  max-width: 600px;
+  min-height: 500px;
+  margin: auto;
+}
+.auth .elements {
+  justify-content: center;
+}
+.login{
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 input,
 select,
 button {

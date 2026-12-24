@@ -1,8 +1,7 @@
 const $ = (i) => document.getElementById(i),
   LIMIT = 36e5,
   H = 36e5;
-let db,
-  dl,
+let dl,
   people = {},
   me = null,
   signing = false,
@@ -42,30 +41,50 @@ const store = {
     } catch (e) {}
   },
 };
-const idOf = (n) =>
-  "u" +
-  [...new TextEncoder().encode(n.trim().toLowerCase())]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-async function hash(pw, salt) {
-  const k = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(pw),
-    "PBKDF2",
-    false,
-    ["deriveBits"],
-  );
-  const b = await crypto.subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      salt: new TextEncoder().encode(salt),
-      iterations: 100000,
-      hash: "SHA-256",
-    },
-    k,
-    256,
-  );
-  return btoa(String.fromCharCode(...new Uint8Array(b)));
+// PASTE YOUR TWO SUPABASE VALUES HERE
+const SB_URL = "https://gxoaqrrtbjfphrkygsug.supabase.co",
+  SB_KEY = "sb_publishable_uYFOUzeCTrP8PWIcJh-MvQ_sCbluixJ";
+async function rpc(fn, args) {
+  const r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, {
+    method: "POST",
+    headers: { apikey: SB_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  const t = await r.text(),
+    d = t ? JSON.parse(t) : null;
+  if (!r.ok) throw new Error(d?.message || "Server error");
+  return d;
+}
+let token = store.get();
+function drop() {
+  token = null;
+  me = null;
+  people = {};
+  store.set(null);
+  render();
+}
+async function refresh() {
+  loaded = true;
+  if (!token) {
+    render();
+    return;
+  }
+  const t = token;
+  try {
+    const d = await rpc("brb_board", { t });
+    if (t !== token) return;
+    const off = Date.now() - d.now;
+    for (const u of Object.values(d.users))
+      u.breaks = u.breaks.map((b) => [b[0] + off, b[1] ? b[1] + off : 0]);
+    people = d.users;
+    me = d.me;
+    say("");
+    teams();
+    render();
+  } catch (e) {
+    if (/log in again/.test(e.message)) drop();
+    say("Can’t update: " + e.message);
+  }
 }
 // A work day runs from 3 hours before shift start, so night shifts stay together
 const day = (t, u) =>
@@ -169,21 +188,14 @@ function teams() {
   $("ft").value = v;
 }
 async function punch(start) {
-  const u = people[me];
-  if (busy || !u || !!calc(u).open === start) return;
+  if (busy || !me) return;
   busy = true;
   render();
-  const now = Date.now(),
-    old = (u.breaks || []).filter((b) => !b[1] || now - b[0] < 35 * 24 * H);
-  const breaks = start
-    ? [...old, [now, 0]]
-    : old.map((b) => (b[1] ? b : [b[0], now]));
   try {
-    await db.doc("accounts/" + me).update({ breaks });
-    people[me] = { ...u, breaks };
-    say(start ? "Break started." : "Welcome back.");
+    await rpc("brb_punch", { t: token, go_out: start });
+    await refresh();
   } catch (e) {
-    say("That didn’t save. Check that the browser allows storage.");
+    say("Not saved: " + e.message);
   }
   busy = false;
   render();
@@ -200,59 +212,31 @@ $("swap").onclick = () => {
 };
 $("submit").onclick = async () => {
   const name = $("name").value.trim(),
-    pw = $("pass").value;
-  if (!name || pw.length < 6)
+    pass = $("pass").value;
+  if (!name || pass.length < 6)
     return say("Enter a virtual name and a password of at least 6 characters.");
+  const p = { name, pass };
+  if (signing) {
+    for (const k of ["team", "company", "reports", "manager", "shift", "code"])
+      p[k] = $(k).value.trim();
+    if (Object.values(p).some((v) => !v)) return say("Fill in every field.");
+  }
   $("submit").disabled = true;
   try {
-    const id = idOf(name),
-      ref = db.doc("accounts/" + id),
-      snap = await ref.get();
-    if (signing) {
-      const f = {};
-      for (const k of ["team", "company", "reports", "manager", "shift"])
-        f[k] = $(k).value.trim();
-      if (snap.exists) say("That name is taken. Log in or choose another.");
-      else if (Object.values(f).some((v) => !v)) say("Fill in every field.");
-      else {
-        const salt = crypto.randomUUID(),
-          doc = {
-            name,
-            salt,
-            hash: await hash(pw, salt),
-            ...f,
-            breaks: [],
-          };
-        await ref.set(doc);
-        people[id] = doc;
-        me = id;
-        store.set(id);
-        say("Account created.");
-      }
-    } else if (
-      snap.exists &&
-      (await hash(pw, snap.data().salt)) === snap.data().hash
-    ) {
-      people[id] = snap.data();
-      me = id;
-      store.set(id);
-      say("");
-    } else say("Name or password doesn’t match.");
+    token = signing
+      ? await rpc("brb_signup", { p })
+      : await rpc("brb_login", { n: name, pw: pass });
+    store.set(token);
+    $("pass").value = "";
+    await refresh();
   } catch (e) {
-    say(
-      "Couldn’t save or read. Check your connection and access, then try again.",
-    );
+    say(e.message);
   }
-  $("pass").value = "";
   $("submit").disabled = false;
-  teams();
-  render();
 };
 $("out").onclick = () => {
-  me = null;
-  store.set(null);
+  drop();
   say("");
-  render();
 };
 $("q").oninput = $("ft").onchange = $("fs").onchange = render;
 $("csv").onclick = async () => {
@@ -301,55 +285,6 @@ $("csv").onclick = async () => {
     say("Download cancelled or unavailable.");
   }
 };
-// Office version: data is saved in this browser on this computer
-const KEY = "brbData",
-  read = () => JSON.parse(localStorage.getItem(KEY) || "{}");
-let notify = () => {};
-const write = (d) => {
-  localStorage.setItem(KEY, JSON.stringify(d));
-  notify();
-};
-const localDb = {
-  doc(path) {
-    const id = path.split("/")[1];
-    return {
-      get: async () => {
-        const d = read()[id];
-        return { exists: !!d, data: () => d };
-      },
-      set: async (v) => {
-        const d = read();
-        d[id] = v;
-        write(d);
-      },
-      update: async (v) => {
-        const d = read();
-        d[id] = { ...d[id], ...v };
-        write(d);
-      },
-    };
-  },
-  collection() {
-    return {
-      onSnapshot(cb, err) {
-        notify = () => {
-          try {
-            cb({
-              docs: Object.entries(read()).map(([id, v]) => ({
-                id,
-                data: () => v,
-              })),
-            });
-          } catch (e) {
-            err(e);
-          }
-        };
-        addEventListener("storage", notify);
-        notify();
-      },
-    };
-  },
-};
 const localDl = {
   save: async ({ filename, data }) => {
     const a = document.createElement("a");
@@ -360,23 +295,9 @@ const localDl = {
     a.click();
   },
 };
-(() => {
-  db = localDb;
-  db.collection("accounts").onSnapshot(
-    (s) => {
-      people = {};
-      s.docs.forEach((d) => (people[d.id] = d.data()));
-      if (!loaded) {
-        loaded = true;
-        me = store.get();
-        say("");
-      }
-      teams();
-      render();
-    },
-    () => say("Lost the connection to team data. Reload the page."),
-  );
-  setInterval(render, 1000);
-  dl = localDl;
-  $("csv").hidden = false;
-})();
+dl = localDl;
+$("csv").hidden = false;
+say("");
+refresh();
+setInterval(render, 1000);
+setInterval(refresh, 5000);

@@ -15,7 +15,7 @@
       href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./brb.css" />
+    <style src="./brb.css" type="text/css"></style>
   </head>
   <body>
     <header>
@@ -44,6 +44,7 @@
           <input id="company" placeholder="Company / LLC" maxlength="60" />
           <input id="reports" placeholder="Reporting under" maxlength="40" />
           <input id="manager" placeholder="Line manager" maxlength="40" />
+          <input id="code" placeholder="Company code" />
           <label class="mut"
             >Shift starts at <input id="shift" type="time" value="09:00"
           /></label>
@@ -53,7 +54,7 @@
           ><button id="swap">Create an account</button>
         </div>
       </section>
-      <div id="app" hidden class="app">
+      <div id="app" hidden>
         <section>
           <h2 id="state"></h2>
           <div class="row">
@@ -109,6 +110,6 @@
         </section>
       </div>
     </main>
-    <script src="./brb.js"></script>
+    <script src="./brb.js" type="module"></script>
   </body>
 </html>
