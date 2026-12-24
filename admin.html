@@ -1,25 +1,99 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BRB Admin</title><link rel="stylesheet" href="./admin.css"></head>
-<body>
-<header><h1>BRB Admin</h1><a href="./" style="color:#fff">Employee screen</a></header>
-<main>
-<p id="msg" role="status">Loading…</p>
-<div id="panel" hidden>
-<section><div class="grid" id="totals"></div></section>
-<section><h2>Employees</h2>
-<div class="row"><input id="q" placeholder="Search name, team or manager">
-<select id="fs"><option value="">Everyone</option><option value="out">On break</option><option value="over">Over limit today</option><option value="flag">Flagged</option></select>
-<button id="csv">Download CSV</button></div>
-<div class="wrap"><table><thead><tr><th>Name</th><th>Team</th><th>Line manager</th><th>Status</th><th>Today</th><th>Last 7 days</th><th>Days over (30d)</th><th>Flags</th></tr></thead><tbody id="rows"></tbody></table></div></section>
-<section><h2 id="selName">Click an employee to manage them</h2>
-<ul id="notes"></ul>
-<div class="row"><input id="note" placeholder="Reason for flag"><button data-act="flag">Add flag</button><button data-act="unflag">Clear flags</button></div>
-<div class="row"><button data-act="end">End their break</button><input id="newpass" type="password" placeholder="New password" autocomplete="new-password"><button data-act="reset">Reset password</button><button class="bad" data-act="remove">Remove employee</button></div></section>
-<section><h2>Add employee</h2>
-<div class="grid"><input id="name" placeholder="Virtual name"><input id="pass" type="password" placeholder="Temporary password" autocomplete="new-password"><input id="team" placeholder="Team"><input id="company" placeholder="Company / LLC"><input id="reports" placeholder="Reporting under"><input id="manager" placeholder="Line manager"><label class="mut">Shift starts <input id="shift" type="time" value="09:00"></label></div>
-<div class="row"><button class="go" id="add">Add employee</button></div></section>
-<section><h2>Recent admin actions</h2><ul id="log"></ul></section>
-</div></main>
-<script src="./admin.js"></script>
-</body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>BRB Admin</title>
+    <link rel="stylesheet" href="./admin.css" />
+  </head>
+  <body>
+    <header>
+      <h1>BRB Admin</h1>
+      <a href="./" style="color: #fff">Employee screen</a>
+    </header>
+    <main>
+      <p id="msg" role="status">Loading…</p>
+      <div id="panel" hidden>
+        <section><div class="grid" id="totals"></div></section>
+        <section>
+          <h2>Employees</h2>
+          <div class="row">
+            <input id="q" placeholder="Search name, team or manager" />
+            <select id="fs">
+              <option value="">Everyone</option>
+              <option value="out">On break</option>
+              <option value="over">Over limit today</option>
+              <option value="flag">Flagged</option>
+            </select>
+            <button id="csv">Download CSV</button>
+          </div>
+          <div class="wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Team</th>
+                  <th>Line manager</th>
+                  <th>Status</th>
+                  <th>Today</th>
+                  <th>Last 7 days</th>
+                  <th>Days over (30d)</th>
+                  <th>Flags</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section>
+          <h2 id="selName">Click an employee to manage them</h2>
+          <ul id="notes"></ul>
+          <div class="row">
+            <input id="note" placeholder="Reason for flag" /><button
+              data-act="flag"
+            >
+              Add flag</button
+            ><button data-act="unflag">Clear flags</button>
+          </div>
+          <div class="row">
+            <button data-act="end">End their break</button
+            ><input
+              id="newpass"
+              type="password"
+              placeholder="New password"
+              autocomplete="new-password"
+            /><button data-act="reset">Reset password</button
+            ><button class="bad" data-act="remove">Remove employee</button>
+          </div>
+        </section>
+        <section>
+          <h2>Add employee</h2>
+          <div class="grid">
+            <input id="name" placeholder="Virtual name" /><input
+              id="pass"
+              type="password"
+              placeholder="Temporary password"
+              autocomplete="new-password"
+            /><input id="team" placeholder="Team" /><input
+              id="company"
+              placeholder="Company / LLC"
+            /><input id="reports" placeholder="Reporting under" /><input
+              id="manager"
+              placeholder="Line manager"
+            /><label class="mut"
+              >Shift starts <input id="shift" type="time" value="09:00"
+            /></label>
+          </div>
+          <div class="row">
+            <button class="go" id="add">Add employee</button>
+          </div>
+        </section>
+        <section>
+          <h2>Recent admin actions</h2>
+          <ul id="log"></ul>
+        </section>
+      </div>
+    </main>
+    <script src="./admin.js"></script>
+  </body>
+</html>

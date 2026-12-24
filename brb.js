@@ -6,7 +6,8 @@ let dl,
   me = null,
   signing = false,
   busy = false,
-  loaded = false;
+  loaded = false,
+  isAdmin = false;
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 const fmt = (ms) => {
@@ -80,8 +81,10 @@ async function refresh() {
       u.breaks = u.breaks.map((b) => [b[0] + off, b[1] ? b[1] + off : 0]);
     people = d.users;
     me = d.me;
+    isAdmin = d.admin;
     say("");
     teams();
+    victims();
     render();
   } catch (e) {
     if (/log in again/.test(e.message)) drop();
@@ -134,6 +137,7 @@ function shown() {
 }
 function render() {
   const u = people[me];
+  $("admin").hidden = !u || !isAdmin;
   $("auth").hidden = !loaded || !!u;
   $("app").hidden = !u;
   $("out").hidden = !u;
@@ -189,6 +193,43 @@ function teams() {
       .join("");
   $("ft").value = v;
 }
+// Rebuilt only when the list changes, so an open dropdown stays open
+let victimList = "";
+function victims() {
+  const html =
+    '<option value="">Choose a user to remove</option>' +
+    Object.entries(people)
+      .filter(([, u]) => !u.admin)
+      .sort((a, b) => a[1].name.localeCompare(b[1].name))
+      .map(
+        ([id, u]) =>
+          `<option value="${id}">${esc(u.name)} (${esc(u.team)})</option>`,
+      )
+      .join("");
+  if (html === victimList) return;
+  const chosen = $("victim").value;
+  $("victim").innerHTML = victimList = html;
+  $("victim").value = people[chosen] ? chosen : "";
+}
+$("remove").onclick = async () => {
+  const id = $("victim").value;
+  if (!id) return say("Choose a user first.");
+  if (
+    !confirm(
+      `Remove ${people[id].name}? Their break history will be permanently deleted.`,
+    )
+  )
+    return;
+  $("remove").disabled = true;
+  try {
+    await rpc("brb_delete_user", { t: token, target: id });
+    await refresh();
+    say("User removed.");
+  } catch (e) {
+    say("Not removed: " + e.message);
+  }
+  $("remove").disabled = false;
+};
 async function punch(start) {
   if (busy || !me) return;
   busy = true;

@@ -178,3 +178,9 @@ main {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.danger {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: var(--card);
+}

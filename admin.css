@@ -179,5 +179,10 @@ main {
   }
 }
 
-tr[data-id]{cursor:pointer}
-tr.sel{background:var(--bg);outline:2px solid var(--green)}
+tr[data-id] {
+  cursor: pointer;
+}
+tr.sel {
+  background: var(--bg);
+  outline: 2px solid var(--green);
+}

@@ -15,7 +15,7 @@
       href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./brb.css">
+    <link rel="stylesheet" href="./brb.css" />
   </head>
   <body>
     <header>
@@ -50,8 +50,11 @@
           /></label>
         </div>
         <div class="row">
-          <button class="go" id="submit">Log in</button
-          ><button id="swap">Create an account</button>
+          <button class="go" id="submit">Log in</button>
+          <button id="swap">Create an account</button>
+          <a href="./admin.html" style="align-self: center; color: var(--green)"
+            >Admin login</a
+          >
         </div>
       </section>
       <div id="app" hidden>
@@ -83,6 +86,10 @@
               <option value="over">Over limit</option>
             </select>
             <button id="csv" hidden>Download CSV</button>
+          </div>
+          <div class="row" id="admin" hidden>
+            <select id="victim" aria-label="User to remove"></select>
+            <button id="remove" class="danger">Remove user</button>
           </div>
           <div class="wrap">
             <table>
