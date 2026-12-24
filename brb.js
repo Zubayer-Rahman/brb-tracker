@@ -30,14 +30,16 @@ const say = (t) => {
 const store = {
   get() {
     try {
-      return localStorage.getItem("brbMe");
+      return localStorage.getItem("brbToken");
     } catch (e) {
       return null;
     }
   },
   set(v) {
     try {
-      v ? localStorage.setItem("brbMe", v) : localStorage.removeItem("brbMe");
+      v
+        ? localStorage.setItem("brbToken", v)
+        : localStorage.removeItem("brbToken");
     } catch (e) {}
   },
 };
