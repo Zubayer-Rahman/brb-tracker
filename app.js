@@ -15,7 +15,8 @@ let token = localStorage.getItem("brbToken"),
   sel = null,
   off = 0,
   mode = "emp",
-  signing = false;
+  signing = false,
+  shownKey = "";
 
 async function rpc(fn, body) {
   const r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, {
@@ -54,7 +55,11 @@ function calc(u) {
     };
   });
   const today = days[day(now())] || 0;
+  const lens = u.breaks
+    .filter(([a, b]) => !b || day(a) === day(now()))
+    .map(([a, b]) => (b || now()) - a);
   return {
+    lens,
     open,
     today,
     week,
@@ -142,49 +147,104 @@ const people = (list, admin) =>
 
 const pages = {
   dash() {
+    const bars = (list) =>
+      `<div class="bars">${list.map((d) => `<div>${Math.round(d.ms / 6e4)}m<i style="height:${list.length && d.ms ? Math.max(4, (d.ms / Math.max(...list.map((x) => x.ms))) * 90) : 2}px"></i>${d.label}</div>`).join("")}</div>`;
+    const hello = ["Good morning", "Good afternoon", "Good evening"][
+      new Date().getHours() < 12 ? 0 : new Date().getHours() < 17 ? 1 : 2
+    ];
     if (D.admin) {
+      if (!D.users.length)
+        return card(
+          hello,
+          "<p>No employees yet. Use Add employee to create the first one.</p>",
+        );
       const all = D.users.map((u) => ({ u, c: calc(u) })),
         teams = [...new Set(D.users.map((u) => u.team))];
+      const total = all.reduce((a, x) => a + x.c.today, 0),
+        out = all.filter((x) => x.c.open).sort((a, b) => a.c.open - b.c.open);
+      const company = all[0].c.week.map((d, i) => ({
+        label: d.label,
+        ms: all.reduce((a, x) => a + x.c.week[i].ms, 0),
+      }));
+      const top = [...all].sort((a, b) => b.c.sum - a.c.sum).slice(0, 5);
       return (
         card(
-          "Overview",
+          hello + ", Admin",
           stats([
             ["Employees", all.length],
-            ["On break now", all.filter((x) => x.c.open).length],
+            ["Working now", all.length - out.length],
+            ["On break now", out.length],
             ["Over limit today", all.filter((x) => x.c.today > H).length],
+            ["Break time today", fmt(total)],
+            ["Average per person", fmt(total / all.length)],
+            ["Flagged", all.filter((x) => x.u.flags.length).length],
             ["Waiting for approval", D.users.filter((u) => !u.approved).length],
           ]),
+        ) +
+        `<div class="cols">${card("Company breaks, last 7 days", bars(company))}${card(
+          "Most break time this week",
+          table(
+            ["Name", "Team", "Total"],
+            top.map(
+              ({ u, c }) =>
+                `<tr><td>${esc(u.name)}</td><td>${esc(u.team)}</td><td>${fmt(c.sum)}</td></tr>`,
+            ),
+          ),
+        )}</div>` +
+        card(
+          "On break right now",
+          table(
+            ["Name", "Team", "Since", "Duration"],
+            out.map(
+              ({ u, c }) =>
+                `<tr><td><span class="dot"></span>${esc(u.name)}</td><td>${esc(u.team)}</td><td>${new Date(c.open).toLocaleTimeString()}</td><td>${fmt(now() - c.open)}</td></tr>`,
+            ),
+          ),
         ) +
         card(
           "Teams",
           table(
-            ["Team", "People", "On break", "Break time today"],
+            ["Team", "People", "On break", "Over limit", "Break time today"],
             teams.map((t) => {
               const g = all.filter((x) => x.u.team === t);
-              return `<tr><td>${esc(t)}</td><td>${g.length}</td><td>${g.filter((x) => x.c.open).length}</td><td>${fmt(g.reduce((a, x) => a + x.c.today, 0))}</td></tr>`;
+              return `<tr><td>${esc(t)}</td><td>${g.length}</td><td>${g.filter((x) => x.c.open).length}</td><td>${g.filter((x) => x.c.today > H).length}</td><td>${fmt(g.reduce((a, x) => a + x.c.today, 0))}</td></tr>`;
             }),
           ),
-        ) +
-        card(
-          "On break right now",
-          people(all.filter((x) => x.c.open).map((x) => x.u)),
         )
       );
     }
     const u = mine(),
       c = calc(u),
-      limit = (+D.prefs.warn || 50) * 6e4;
+      limit = (+D.prefs.warn || 50) * 6e4,
+      pct = Math.min(100, Math.round((c.today / H) * 100));
+    const used = c.week.filter((d) => d.ms),
+      out = D.users.filter((x) => calc(x).open).length;
     return (
-      `<div class="cols">${card(
-        c.open ? "You’re on break" : "You’re working",
-        `<h2 id="timer">${c.open ? fmt(now() - c.open) : ""}</h2><div class="row">${c.open ? button("back", "Back", "big go") : button("brb", "BRB", "big go")}</div><progress max="60" value="${c.today / 6e4}"></progress>${c.today >= limit ? `<p class="bad">${c.today > H ? "You’re over your break hour." : "You’re close to your break limit."}</p>` : ""}` +
-          stats([
-            ["Used today", fmt(c.today)],
-            ["Left today", fmt(H - c.today)],
-            ["Breaks today", c.count],
-            ["Days over (30d)", c.over],
-          ]),
-      )}${card("Last 7 days", weekChart(c) + `<p>Total: ${fmt(c.sum)}</p>`)}</div>` +
+      card(
+        `${hello}, ${esc(u.name)}`,
+        `<div class="mut">${esc(u.title || "Team member")} · ${esc(u.team)} · Line manager: ${esc(u.manager)} · Shift starts ${esc(u.shift)}</div>`,
+      ) +
+      `<div class="cols">${card(c.open ? '<span class="dot"></span>You’re on break' : "You’re working", `<div class="ring ${c.today >= limit ? "hot" : ""}" style="--p:${pct}"><b>${pct}%</b></div><h2 id="timer" class="center">${c.open ? fmt(now() - c.open) : ""}</h2><div class="row center">${c.open ? button("back", "Back", "big go") : button("brb", "BRB", "big go pulse")}</div>${c.today >= limit ? `<p class="bad center">${c.today > H ? "You’re over your break hour." : "You’re close to your break limit."}</p>` : ""}`)}
+      ${card(
+        "Today",
+        stats([
+          ["Used", fmt(c.today)],
+          ["Left", fmt(H - c.today)],
+          ["Breaks", c.count],
+          ["Longest", fmt(Math.max(0, ...c.lens))],
+          ["Average", fmt(c.lens.length ? c.today / c.lens.length : 0)],
+          ["Over by", fmt(c.today - H)],
+        ]),
+      )}</div>` +
+      `<div class="cols">${card("Last 7 days", bars(c.week) + `<p>Total: ${fmt(c.sum)}</p>`)}${card(
+        "My habits",
+        stats([
+          ["Average per break day", fmt(used.length ? c.sum / used.length : 0)],
+          ["Days with breaks (7d)", used.length],
+          ["Days over limit (30d)", c.over],
+          ["Teammates on break", out - (c.open ? 1 : 0)],
+        ]),
+      )}</div>` +
       card(
         "My team: " + esc(u.team),
         u.approved
@@ -291,6 +351,12 @@ function render() {
     )
     .join("");
   $("view").innerHTML = pages[view]();
+  const key = D.admin + view;
+  if (key !== shownKey) {
+    shownKey = key;
+    $("view").classList.add("enter");
+    setTimeout(() => $("view").classList.remove("enter"), 900);
+  }
 }
 function authForm() {
   const admin = mode === "admin";
@@ -305,6 +371,7 @@ function authForm() {
     `<div class="row">${button("login", signing && !admin ? "Create account" : "Log in", "go")}${admin ? "" : button("swap", signing ? "I have an account" : "Create an account")}</div>`;
 }
 function signOut() {
+  shownKey = "";
   token = null;
   D = null;
   sel = null;

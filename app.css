@@ -243,3 +243,112 @@ label > select {
 tr[data-id] {
   cursor: pointer;
 }
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes grow {
+  from {
+    height: 0;
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes glow {
+  50% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+#auth,
+.enter section {
+  animation: up 0.45s ease both;
+}
+.enter section:nth-of-type(2) {
+  animation-delay: 0.08s;
+}
+.enter section:nth-of-type(3) {
+  animation-delay: 0.16s;
+}
+.enter section:nth-of-type(n + 4) {
+  animation-delay: 0.24s;
+}
+.enter .bars i {
+  animation: grow 0.7s ease both;
+}
+button {
+  transition:
+    transform 0.15s,
+    filter 0.15s,
+    background 0.2s;
+}
+button:not(:disabled):hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+button:not(:disabled):active {
+  transform: scale(0.96);
+}
+input,
+select,
+textarea {
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px #127a4b40;
+  outline: none;
+}
+tr {
+  transition: background 0.2s;
+}
+tr:hover {
+  background: var(--bg);
+}
+.pulse {
+  box-shadow: 0 0 0 0 #127a4b99;
+  animation: glow 2s infinite;
+}
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--warn);
+  margin-right: 7px;
+  animation: blink 1.2s infinite;
+}
+.ring {
+  --c: var(--green);
+  width: 150px;
+  height: 150px;
+  margin: 8px auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(var(--card) 60%, transparent 61%),
+    conic-gradient(var(--c) calc(var(--p) * 1%), var(--line) 0);
+  font-size: 26px;
+}
+.ring.hot {
+  --c: var(--bad);
+}
+.center {
+  text-align: center;
+  justify-content: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
