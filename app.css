@@ -352,3 +352,53 @@ tr:hover {
     transition: none !important;
   }
 }
+.timeline {
+  position: relative;
+  height: 28px;
+  background: var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.timeline i,
+.timeline em {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--green);
+}
+.timeline em {
+  width: 2px;
+  background: var(--ink);
+}
+.between {
+  justify-content: space-between;
+}
+.heat {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.heat span {
+  text-align: center;
+  padding: 8px 0;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+.heat .ok {
+  background: var(--green);
+  color: #fff;
+}
+.heat .over {
+  background: var(--bad);
+  color: var(--card);
+}
+.chip {
+  display: inline-block;
+  padding: 5px 12px;
+  margin: 0 6px 6px 0;
+  border: 1px solid var(--green);
+  border-radius: 99px;
+}
+.bars.hours {
+  gap: 2px;
+}

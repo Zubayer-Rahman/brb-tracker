@@ -59,6 +59,8 @@ function calc(u) {
     .filter(([a, b]) => !b || day(a) === day(now()))
     .map(([a, b]) => (b || now()) - a);
   return {
+    days,
+    day,
     lens,
     open,
     today,
@@ -325,6 +327,120 @@ const pages = {
         `<div class="row">${button("password", "Change password", "go")}</div>`,
     ),
 };
+// Insight cards, placed under each dashboard greeting
+const clockTime = (t) =>
+  new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+function myInsights() {
+  const u = mine(),
+    c = calc(u),
+    left = Math.max(0, H - c.today),
+    D1 = 24 * H;
+  const last = [...Array(14)].map((_, i) => {
+    const t = now() - (13 - i) * D1;
+    return { date: new Date(t), ms: c.days[c.day(t)] || 0 };
+  });
+  let streak = 0;
+  for (const d of [...last].reverse()) {
+    if (d.ms > H) break;
+    if (d.ms) streak++;
+  }
+  const before = last.slice(0, 7).reduce((a, d) => a + d.ms, 0),
+    diff = c.sum - before;
+  const tip = c.open
+    ? left
+      ? `Be back by <b>${clockTime(now() + left)}</b> to stay within your hour.`
+      : "Your hour is used up. Press Back when you return."
+    : !c.count
+      ? "You haven’t taken a break yet today. A short pause helps you stay fresh."
+      : left
+        ? `You have room for about <b>${Math.floor(left / 6e5)}</b> more 10-minute breaks.`
+        : "You’ve used today’s break time. Talk to your line manager if you need more.";
+  const [h, m] = u.shift.split(":").map(Number),
+    from = new Date(now()).setHours(h, m, 0, 0),
+    start = from > now() ? from - D1 : from,
+    span = 9 * H;
+  const pos = (t) => Math.min(100, Math.max(0, ((t - start) / span) * 100));
+  const marks = u.breaks
+    .map(([a, b]) => [pos(a), pos(b || now())])
+    .filter(([a, b]) => b > a)
+    .map(
+      ([a, b]) => `<i style="left:${a}%;width:${Math.max(0.6, b - a)}%"></i>`,
+    )
+    .join("");
+  const free = D.users.filter((x) => x.id !== u.id && !calc(x).open);
+  return (
+    card(
+      "For you right now",
+      `<p>${tip}</p>` +
+        stats([
+          ["Within-limit streak", streak + (streak === 1 ? " day" : " days")],
+          [
+            "Compared with previous week",
+            before
+              ? `${fmt(Math.abs(diff))} ${diff > 0 ? "more" : "less"}`
+              : "Not enough data",
+          ],
+        ]),
+    ) +
+    card(
+      "Today’s shift timeline",
+      `<div class="timeline">${marks}<em style="left:${pos(now())}%"></em></div><div class="row between mut"><span>${clockTime(start)}</span><span>9-hour view · green marks are breaks</span><span>${clockTime(start + span)}</span></div>`,
+    ) +
+    `<div class="cols">${card("Last 14 days", `<div class="heat">${last.map((d) => `<span class="${d.ms > H ? "over" : d.ms ? "ok" : ""}" title="${d.date.toDateString()}: ${fmt(d.ms)}">${d.date.getDate()}</span>`).join("")}</div><p class="mut">Green: within limit. Red: over. Blank: no breaks.</p>`)}
+    ${card("Available teammates", u.approved ? free.map((x) => `<span class="chip">${esc(x.name)}</span>`).join("") || "<p>No teammates are free right now.</p>" : "<p>Shown after approval.</p>")}</div>`
+  );
+}
+function adminInsights() {
+  if (!D.users.length) return "";
+  const all = D.users.map((u) => ({ u, c: calc(u) })),
+    alerts = [];
+  for (const { u, c } of all) {
+    if (c.open && now() - c.open > H)
+      alerts.push([
+        u,
+        "Break open for over an hour. Possibly forgot to press Back.",
+      ]);
+    else if (c.today > H)
+      alerts.push([u, "Over today’s limit by " + fmt(c.today - H)]);
+    if (c.over >= 3)
+      alerts.push([u, `Over limit on ${c.over} days in the last 30`]);
+    if (!u.approved) alerts.push([u, "Waiting for approval"]);
+  }
+  const hours = Array(24).fill(0);
+  D.users.forEach((u) =>
+    u.breaks.forEach(([a]) => hours[new Date(a).getHours()]++),
+  );
+  const max = Math.max(1, ...hours),
+    teams = [...new Set(D.users.map((u) => u.team))];
+  return (
+    card(
+      "Needs attention",
+      table(
+        ["Employee", "Reason"],
+        alerts.map(
+          ([u, why]) =>
+            `<tr data-id="${u.id}" data-go="people"><td>${esc(u.name)}</td><td>${why}</td></tr>`,
+        ),
+      ),
+    ) +
+    `<div class="cols">${card(
+      "Team availability now",
+      teams
+        .map((t) => {
+          const g = all.filter((x) => x.u.team === t),
+            ok = g.filter((x) => !x.c.open).length;
+          return `<p>${esc(t)}: ${ok} of ${g.length}<progress max="${g.length}" value="${ok}"></progress></p>`;
+        })
+        .join(""),
+    )}
+    ${card("Busiest break hours (30 days)", `<div class="bars hours">${hours.map((n, i) => `<div title="${i}:00, ${n} breaks"><i style="height:${(n / max) * 90}px"></i>${i % 3 ? "&nbsp;" : i}</div>`).join("")}</div>`)}</div>`
+  );
+}
+const basicDash = pages.dash;
+pages.dash = () => {
+  const extra = D.admin ? adminInsights() : myInsights();
+  return basicDash().replace("</section>", () => "</section>" + extra);
+};
 function render() {
   $("auth").hidden = !!D;
   $("nav").hidden = $("out").hidden = !D;
@@ -481,6 +597,7 @@ document.onclick = async (e) => {
   const b = e.target.closest("button"),
     row = e.target.closest("tr[data-id]");
   if (row) {
+    if (row.dataset.go) view = row.dataset.go;
     sel = row.dataset.id;
     say("");
     return render();
