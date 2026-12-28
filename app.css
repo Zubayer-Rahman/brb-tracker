@@ -402,3 +402,72 @@ tr:hover {
 .bars.hours {
   gap: 2px;
 }
+header {
+  position: relative;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#burger,
+#out,
+#pic {
+  background: transparent;
+  color: #fff;
+  border-color: #ffffff55;
+}
+#burger {
+  font-size: 20px;
+  padding: 4px 12px;
+}
+#pic {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  vertical-align: middle;
+}
+#pic img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#nav {
+  display: none;
+  position: absolute;
+  left: 12px;
+  top: 72px;
+  z-index: 20;
+  flex-direction: column;
+  min-width: 220px;
+  padding: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px #0005;
+}
+#nav.open {
+  display: flex;
+  animation: up 0.2s ease;
+}
+#nav button {
+  text-align: left;
+}
+img.avatar {
+  object-fit: cover;
+}
+.mini {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  line-height: 26px;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+  margin-right: 8px;
+  vertical-align: middle;
+  object-fit: cover;
+}

@@ -117,7 +117,7 @@ const form = (ids, u = {}) =>
     ? `<label>About me<textarea id="f_intro" rows="3" maxlength="500">${esc(u.intro)}</textarea></label>`
     : "");
 const profileHead = (u) =>
-  `<div class="row"><div class="avatar">${esc(u.name[0])}</div><div><h2>${esc(u.name)}</h2><div class="mut">${esc(u.title || "Team member")} · ${esc(u.team)} · ${esc(u.company)}</div><div>${esc(u.intro || "No introduction yet.")}</div></div></div>`;
+  `<div class="row">${face(u)}<div><h2>${esc(u.name)}</h2><div class="mut">${esc(u.title || "Team member")} · ${esc(u.team)} · ${esc(u.company)}</div><div>${esc(u.intro || "No introduction yet.")}</div></div></div>`;
 const weekChart = (c) =>
   `<div class="bars">${c.week.map((d) => `<div>${Math.round(d.ms / 6e4)}m<i style="height:${Math.min(90, (d.ms / H) * 60)}px"></i>${d.label}</div>`).join("")}</div>`;
 const history = (u, edit) =>
@@ -143,7 +143,7 @@ const people = (list, admin) =>
     ],
     list.map((u) => {
       const c = calc(u);
-      return `<tr ${admin ? `data-id="${u.id}"` : ""}><td>${esc(u.name)}</td><td>${esc(u.team)}</td><td class="${c.open ? "warn" : ""}">${c.open ? "On break" : "Working"}</td><td class="${c.today > H ? "bad" : ""}">${fmt(c.today)}</td><td>${fmt(c.sum)}</td>${admin ? `<td>${c.over}</td><td>${u.flags.length || ""}</td><td>${u.approved ? "Yes" : "<b class='warn'>Pending</b>"}</td>` : ""}</tr>`;
+      return `<tr ${admin ? `data-id="${u.id}"` : ""}><td>${face(u, "mini")}${esc(u.name)}</td><td>${esc(u.team)}</td><td class="${c.open ? "warn" : ""}">${c.open ? "On break" : "Working"}</td><td class="${c.today > H ? "bad" : ""}">${fmt(c.today)}</td><td>${fmt(c.sum)}</td>${admin ? `<td>${c.over}</td><td>${u.flags.length || ""}</td><td>${u.approved ? "Yes" : "<b class='warn'>Pending</b>"}</td>` : ""}</tr>`;
     }),
   );
 
@@ -280,7 +280,7 @@ const pages = {
             ],
             u,
           ) +
-          `<label><input id="approved" type="checkbox" style="display:inline;width:auto" ${u.approved ? "checked" : ""}> Approved to see their team</label><div class="row">${button("save", "Save changes", "go")}${button("end", "End current break")}${button("remove", "Remove employee", "bad")}</div>
+          `<label><input id="approved" type="checkbox" style="display:inline;width:auto" ${u.approved ? "checked" : ""}> Approved to see their team</label><div class="row">${button("save", "Save changes", "go")}${button("end", "End current break")}<button id="nophoto">Remove photo</button>${button("remove", "Remove employee", "bad")}</div>
       <div class="row"><input id="pass" type="password" placeholder="New password">${button("reset", "Reset password")}</div>
       <div class="row"><input id="note" placeholder="Flag reason">${button("flag", "Add flag")}${button("unflag", "Clear flags")}</div><ul>${u.flags.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
       <h2>Break records</h2><input id="bid" type="hidden"><div class="row"><label>Out<input id="start" type="datetime-local"></label><label>Back<input id="end" type="datetime-local"></label>${button("break", "Save break")}</div>${history(u, true)}`,
@@ -439,11 +439,76 @@ function adminInsights() {
 const basicDash = pages.dash;
 pages.dash = () => {
   const extra = D.admin ? adminInsights() : myInsights();
-  return basicDash().replace("</section>", () => "</section>" + extra);
+  const h = basicDash();
+  const i = D.admin
+    ? h.indexOf("</section>") + 10
+    : h.indexOf('<div class="cols">', h.indexOf('<div class="cols">') + 1);
+  return h.slice(0, i) + extra + h.slice(i);
+};
+let photos = {},
+  photoTimer;
+const face = (u, cls = "avatar") =>
+  photos[u.id]
+    ? `<img class="${cls}" src="${photos[u.id]}" alt="">`
+    : `<span class="${cls}">${esc(u.name[0])}</span>`;
+function showPic() {
+  $("pic").innerHTML = photos[D.me]
+    ? `<img src="${photos[D.me]}" alt="">`
+    : "📷";
+}
+async function loadPhotos() {
+  if (!D) return;
+  try {
+    photos = await rpc("brb_photos", { t: token });
+    if (D) {
+      showPic();
+      if (view === "dash") render();
+    }
+  } catch (e) {}
+}
+async function savePhoto(img, target = null) {
+  try {
+    await rpc("brb_photo", { t: token, img, target });
+    await loadPhotos();
+    render();
+    say("Picture updated.");
+  } catch (e) {
+    say(e.message);
+  }
+}
+$("file").onchange = async () => {
+  const f = $("file").files[0];
+  $("file").value = "";
+  if (!f) return;
+  try {
+    const bmp = await createImageBitmap(f),
+      side = Math.min(bmp.width, bmp.height),
+      c = document.createElement("canvas");
+    c.width = c.height = 160;
+    c.getContext("2d").drawImage(
+      bmp,
+      (bmp.width - side) / 2,
+      (bmp.height - side) / 2,
+      side,
+      side,
+      0,
+      0,
+      160,
+      160,
+    );
+    await savePhoto(c.toDataURL("image/jpeg", 0.8));
+  } catch (e) {
+    say("Choose a JPG or PNG picture.");
+  }
 };
 function render() {
   $("auth").hidden = !!D;
-  $("nav").hidden = $("out").hidden = !D;
+  $("nav").hidden = $("out").hidden = $("burger").hidden = $("pic").hidden = !D;
+  if (D && !photoTimer) {
+    photoTimer = setInterval(loadPhotos, 60000);
+    loadPhotos();
+  }
+  if (D) showPic();
   document.documentElement.dataset.theme = D?.prefs.theme || "";
   if (!D) {
     $("view").innerHTML = "";
@@ -487,6 +552,10 @@ function authForm() {
     `<div class="row">${button("login", signing && !admin ? "Create account" : "Log in", "go")}${admin ? "" : button("swap", signing ? "I have an account" : "Create an account")}</div>`;
 }
 function signOut() {
+  clearInterval(photoTimer);
+  photoTimer = null;
+  photos = {};
+  $("nav").classList.remove("open");
   shownKey = "";
   token = null;
   D = null;
@@ -602,7 +671,12 @@ document.onclick = async (e) => {
     say("");
     return render();
   }
-  if (!b) return;
+  if (!b) return $("nav").classList.remove("open");
+  if (b.id !== "burger") $("nav").classList.remove("open");
+  if (b?.id === "burger")
+    return b.setAttribute("aria-expanded", $("nav").classList.toggle("open"));
+  if (b.id === "pic") return $("file").click();
+  if (b.id === "nophoto") return savePhoto("", sel);
   if (b.id === "out") return signOut();
   if (b.dataset.mode) {
     mode = b.dataset.mode;
